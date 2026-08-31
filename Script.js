@@ -118,30 +118,66 @@ function initCopyButtons() {
 
 function initContactForm() {
   const form = document.getElementById("contactForm");
+  const submitBtn = document.getElementById("submitBtn");
   if (!form) return;
 
-  form.addEventListener("submit", event => {
+  const WEB3FORMS_ACCESS_KEY = "618cfcd3-c2b6-4160-8f57-4b7793fe7667";
+
+  form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const name = document.getElementById("formName").value.trim();
-    const email = document.getElementById("formEmail").value.trim();
-    const message = document.getElementById("formMessage").value.trim();
+    const nameInput = document.getElementById("formName");
+    const emailInput = document.getElementById("formEmail");
+    const messageInput = document.getElementById("formMessage");
+
+    const name = nameInput ? nameInput.value.trim() : "";
+    const email = emailInput ? emailInput.value.trim() : "";
+    const message = messageInput ? messageInput.value.trim() : "";
 
     if (!name || !email || !message) {
       showToast("Please fill in all fields.");
       return;
     }
 
-    const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
-    const body = encodeURIComponent(
-      `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`
-    );
+    const originalBtnText = submitBtn ? submitBtn.innerHTML : "Send Message";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `Sending... <span class="spinner" aria-hidden="true">⏳</span>`;
+    }
 
-    window.location.href =
-      `mailto:akileshchellamuthu96@gmail.com?subject=${subject}&body=${body}`;
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          name: name,
+          email: email,
+          message: message,
+          from_name: name,
+          subject: `Portfolio Contact from ${name}`
+        })
+      });
 
-    showToast("Opening your email client...");
-    form.reset();
+      const data = await response.json();
+
+      if (response.status === 200 && data.success) {
+        showToast("Message sent successfully! Thank you.");
+        form.reset();
+      } else {
+        showToast(data.message || "Failed to send message. Please try again.");
+      }
+    } catch (err) {
+      showToast("Network error. Please try again or email directly.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+      }
+    }
   });
 }
 
